@@ -530,6 +530,15 @@ object Gym {
         }.toSet()
     }
 
+    /** Registro (tiempo, kcal, pulso) del último día de una rutina marcada como hecha que hoy no está en marcha. */
+    fun ultimaSesion(dia: Dia): JSONObject? {
+        val s = sesion()
+        if (s.dia == dia.id && s.inicio > 0) return null
+        if (dia.id !in hechosCiclo()) return null
+        val fecha = sesiones()[dia.id]?.maxOrNull() ?: return null
+        return Docs.get("gym-$fecha-${dia.id}")
+    }
+
     fun hechosCiclo(): Set<String> {
         val hoy = Fechas.hoy()
         val s = sesion()

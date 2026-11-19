@@ -114,6 +114,28 @@ fun GymTab(v: Int, onInicio: () -> Unit) {
             if (ses.inicio > 0 && ses.dia == dia.id) {
                 SesionCaja(ses, now, grande = true)
                 Spacer(Modifier.height(4.dp))
+            } else Gym.ultimaSesion(dia)?.let { u ->
+                // Rutina hecha otro día: su tiempo, igual que la de hoy (solo para verlo).
+                Caja(Modifier.padding(vertical = 4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(10.dp).clip(CircleShape).background(Verde))
+                                val f = u.optString("fecha")
+                                Text("  Sesión terminada · " + f.takeLast(2) + "/" + f.drop(5).take(2), color = Gris, fontSize = 13.sp)
+                            }
+                            Text(Fechas.hms(u.optLong("dur")), color = Tinta, fontSize = 50.sp, fontFamily = Barlow, fontWeight = FontWeight.Bold)
+                            if (!u.isNull("kcal") && u.has("kcal")) Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (!u.isNull("pm") && u.has("pm")) Text("♥ ${u.optInt("pm")}    ", color = Rojo, fontSize = 24.sp, fontFamily = Barlow, fontWeight = FontWeight.Bold)
+                                Text("🔥 ${u.optInt("kcal")} kcal", color = Naranja, fontSize = 24.sp, fontFamily = Barlow, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Box(Modifier.clip(RoundedCornerShape(50)).background(Verde).padding(horizontal = 16.dp, vertical = 10.dp)) {
+                            Text("✓ Terminada", color = Color.White, fontSize = 17.sp, fontFamily = Barlow, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
             }
             val ultima = Gym.hechosUltima(dia)
             dia.ejercicios.forEachIndexed { i, ej ->
