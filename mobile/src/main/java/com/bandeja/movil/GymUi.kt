@@ -274,7 +274,13 @@ private fun SesionCaja(ses: Gym.Sesion, now: Long, grande: Boolean, ejKey: Strin
             title = { Text("¿Terminar la sesión?") },
             text = { Text("Se para el cronómetro. Lo apuntado se queda guardado. Si te equivocas, toca «Terminada» y sigue.") },
             confirmButton = { TextButton({ Gym.terminarSesion(); confirmar = false }) { Text("Terminar") } },
-            dismissButton = { TextButton({ confirmar = false }) { Text("Seguir") } },
+            dismissButton = {
+                Row {
+                    // También desde aquí se puede dejar la rutina sin empezar (en blanco y el tiempo a cero).
+                    TextButton({ confirmar = false; resetear = true }) { Text("A cero", color = Rojo) }
+                    TextButton({ confirmar = false }) { Text("Seguir") }
+                }
+            },
         )
     }
 }
