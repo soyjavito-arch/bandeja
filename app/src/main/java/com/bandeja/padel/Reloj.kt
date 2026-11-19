@@ -327,9 +327,9 @@ private fun ListaDia(dia: Dia, ses: Gym.Sesion, now: Long, onEjercicio: (Int) ->
         item {
             Row {
                 Text(dia.tag.uppercase(), fontSize = 19.sp, fontFamily = Barlow, fontWeight = FontWeight.Bold, color = colorDiaTxt(dia.id))
-                // Rutina hecha otro día: su tiempo en gris.
+                // Rutina hecha otro día: su tiempo, igual que la de hoy.
                 if (!(ses.inicio > 0 && ses.dia == dia.id)) Gym.ultimaSesion(dia)?.let { u ->
-                    Text(" · " + Fechas.hms(u.optLong("dur")), fontSize = 19.sp, fontFamily = Barlow, fontWeight = FontWeight.Bold, color = Claro)
+                    Text(" · " + Fechas.hms(u.optLong("dur")), fontSize = 19.sp, fontFamily = Barlow, fontWeight = FontWeight.Bold, color = Color.White)
                 }
                 if (ses.inicio > 0 && ses.dia == dia.id) Text(" · " + (if (ses.pausada) "II " else "") + Fechas.hms(ses.duracionMs(now) / 1000), fontSize = 19.sp, fontFamily = Barlow,
                     fontWeight = FontWeight.Bold, color = if (ses.pausada) NaranjaTxt else Color.White,
