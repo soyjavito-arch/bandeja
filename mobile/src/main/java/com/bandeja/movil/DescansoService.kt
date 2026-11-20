@@ -33,6 +33,9 @@ class DescansoService : Service() {
     private var n = 0L
     private var visto: String? = null // último temporizador visto (para decir "Break"/"Start" al empezar)
     private var ultTrabajo: Gym.Temporizador? = null // serie por tiempo en marcha (remo, bici, plancha)
+    private var mitadAvisada = "" // plancha lateral: ya se dijo «Switch» en esta serie
+    private var tts: android.speech.tts.TextToSpeech? = null
+    private var ttsListo = false
 
     // Pulso del reloj en segundo plano (sin abrir su app): kcal, media y máximo de la sesión.
     private var ultimoPing = 0L
@@ -81,8 +84,28 @@ class DescansoService : Service() {
         Gym.registrar(s, Math.round(com.bandeja.shared.Kcal.porMinuto(110) * min).toInt(), null, null, true)
     }
 
+    /** Cambio de lado en la plancha lateral: vibración y «Switch» en los cascos. */
+    private fun cambioLado() {
+        runCatching {
+            val v = (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+            v.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 300, 150, 300), -1))
+        }
+        val decir = {
+            val b = android.os.Bundle()
+            tts?.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            tts?.speak("Switch", android.speech.tts.TextToSpeech.QUEUE_FLUSH, b, "switch")
+        }
+        if (ttsListo) { decir(); return }
+        tts = android.speech.tts.TextToSpeech(applicationContext) { st ->
+            ttsListo = st == android.speech.tts.TextToSpeech.SUCCESS
+            if (ttsListo) { tts?.language = java.util.Locale.ENGLISH; decir() } else voz("start", null)
+        }
+    }
+
     override fun onDestroy() {
         h.removeCallbacksAndMessages(null)
+        tts?.shutdown(); tts = null
         super.onDestroy()
     }
 
@@ -125,6 +148,15 @@ class DescansoService : Service() {
                 if (!tr.pausa && tr.fin <= now + 1500 && !conDescanso) voz("finished", longArrayOf(0, 400, 150, 400, 150, 600))
             }
             if (t?.tipo == "trabajo") ultTrabajo = t
+            // Plancha lateral: a mitad de la serie, «Switch» para cambiar de lado.
+            if (t != null && t.tipo == "trabajo" && t.key.endsWith("-planchaLat") && !t.pausa) {
+                val idMitad = "${s.inicio}-${t.key}-${t.serie}"
+                val r = t.restanteMs(now)
+                if (r > 0 && r <= t.total * 500L && mitadAvisada != idMitad) {
+                    mitadAvisada = idMitad
+                    cambioLado()
+                }
+            }
             val nombre = t?.let { tt ->
                 val d = Rutina.dia(tt.key.substringBefore('-'))
                 d?.ejercicios?.firstOrNull { Gym.clave(d.id, it) == tt.key }?.nombre

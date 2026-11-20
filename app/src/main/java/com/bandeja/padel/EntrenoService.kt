@@ -188,6 +188,7 @@ class EntrenoService : Service() {
     }
 
     private var ultTrabajo: Gym.Temporizador? = null
+    private var mitadAvisada = ""
 
     private fun tickGym(now: Long) {
         Gym.tick(now)
@@ -203,6 +204,12 @@ class EntrenoService : Service() {
             }
         }
         if (tn?.tipo == "trabajo") ultTrabajo = tn
+        // Plancha lateral: vibra a mitad de la serie para cambiar de lado.
+        if (tn != null && tn.tipo == "trabajo" && tn.key.endsWith("-planchaLat") && !tn.pausa) {
+            val r = tn.restanteMs(now)
+            val id = "${s.inicio}-${tn.key}-${tn.serie}"
+            if (r > 0 && r <= tn.total * 500L && mitadAvisada != id) { mitadAvisada = id; Avisos.vibrar(this, longArrayOf(0, 300, 150, 300)) }
+        }
         if (s.inicio == 0L || s.fin > 0 || s.fecha != Fechas.hoy()) {
             // Sesión terminada (o no empezada): se deja de medir.
             if (s.fin > 0 || tickN > 30) {

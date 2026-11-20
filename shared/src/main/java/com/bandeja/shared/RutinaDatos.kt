@@ -33,7 +33,7 @@ object Rutina {
             Ejercicio("Curl martillo con mancuernas", "3x12", "60 s", "Agarre neutro y codos quietos; refuerza el antebrazo para la pala.", "curl martillo técnica", "martillo"),
             Ejercicio("Remo polea baja (agarre estrecho)", "3x10-12", "90 s", "Pecho alto; lleva los codos atrás pegados al cuerpo.", "remo polea baja agarre estrecho técnica", "remoPolea"),
             Ejercicio("Rotadores externos en polea", "3x12-15", "60 s", "Poco peso y el codo pegado al cuerpo a 90°; gira el antebrazo hacia fuera sin mover el hombro.", "rotación externa de hombro en polea técnica", "rotExt"),
-            Ejercicio("Plancha lateral", "3x2 min (1 min por lado)", "2 min", "Codo bajo el hombro y cadera alta, en línea.", "plancha lateral técnica", "planchaLat"),
+            Ejercicio("Plancha lateral", "3x2 min (1 min por lado)", "1 min", "Codo bajo el hombro y cadera alta, en línea.", "plancha lateral técnica", "planchaLat"),
             Ejercicio("Estiramientos", "1.30 min", "—", "Dorsal, bíceps y antebrazo, 30 s cada uno.", "estiramientos espalda dorsal", "stretch"),
         )),
     )
