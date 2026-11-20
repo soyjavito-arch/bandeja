@@ -89,7 +89,7 @@ object Partidos {
 
     /**
      * Calorías por minuto en sus partidos de verdad (los grabados con el reloj, de 10 min o más).
-     * Sin partidos grabados: pádel a 6 MET (unas 8,4 kcal/min con su peso). Keytel a pulso supuesto daba de más.
+     * Sin partidos grabados: 0,042 × (peso × 2,2) kcal/min (unas 7,7 con su peso). Keytel a pulso supuesto daba de más.
      */
     fun kcalPorMinuto(): Double {
         var kcal = 0.0; var min = 0.0
@@ -100,7 +100,7 @@ object Partidos {
             val c = d.optDouble("kcal", 0.0)
             if (m >= 10 && c > 0) { kcal += c; min += m }
         }
-        return if (min > 0) kcal / min else 6.0 * Kcal.PESO / 60.0
+        return if (min > 0) kcal / min else 0.042 * Kcal.PESO * 2.2
     }
 
     /** Pulso medio de sus partidos grabados (para los apuntados a mano), o null si no hay. */
