@@ -32,6 +32,7 @@ class DescansoService : Service() {
     private var ultimoTexto = ""
     private var n = 0L
     private var visto: String? = null // último temporizador visto (para decir "Break"/"Start" al empezar)
+    private var ultTrabajo: Gym.Temporizador? = null // serie por tiempo en marcha (remo, bici, plancha)
 
     // Pulso del reloj en segundo plano (sin abrir su app): kcal, media y máximo de la sesión.
     private var ultimoPing = 0L
@@ -116,6 +117,14 @@ class DescansoService : Service() {
             medir(s, now)
             if (++n % 15 == 0L) registrar(s)
             val t = s.timer
+            // Serie por tiempo sin descanso detrás (remo, bici de calentamiento): al acabar su tiempo dice «Finished».
+            val tr = ultTrabajo
+            if (tr != null && (t == null || t.tipo != "trabajo" || t.key != tr.key || t.serie != tr.serie)) {
+                ultTrabajo = null
+                val conDescanso = t?.tipo == "descanso" && t.key == tr.key
+                if (!tr.pausa && tr.fin <= now + 1500 && !conDescanso) voz("finished", longArrayOf(0, 400, 150, 400, 150, 600))
+            }
+            if (t?.tipo == "trabajo") ultTrabajo = t
             val nombre = t?.let { tt ->
                 val d = Rutina.dia(tt.key.substringBefore('-'))
                 d?.ejercicios?.firstOrNull { Gym.clave(d.id, it) == tt.key }?.nombre

@@ -187,9 +187,22 @@ class EntrenoService : Service() {
         }
     }
 
+    private var ultTrabajo: Gym.Temporizador? = null
+
     private fun tickGym(now: Long) {
         Gym.tick(now)
         val s = Gym.sesion()
+        // Serie por tiempo que acaba sola (remo, bici, plancha): vibra; si no viene descanso detrás, como «Finished».
+        val tr = ultTrabajo
+        val tn = s.timer
+        if (tr != null && (tn == null || tn.tipo != "trabajo" || tn.key != tr.key || tn.serie != tr.serie)) {
+            ultTrabajo = null
+            if (!tr.pausa && tr.fin <= now + 1500) {
+                val conDescanso = tn?.tipo == "descanso" && tn.key == tr.key
+                Avisos.vibrar(this, if (conDescanso) Avisos.BREAK else Avisos.FINISH)
+            }
+        }
+        if (tn?.tipo == "trabajo") ultTrabajo = tn
         if (s.inicio == 0L || s.fin > 0 || s.fecha != Fechas.hoy()) {
             // Sesión terminada (o no empezada): se deja de medir.
             if (s.fin > 0 || tickN > 30) {
