@@ -429,7 +429,7 @@ private fun actividades(): List<Actividad> {
     Docs.keys("padel-").forEach { k ->
         val d = Docs.get(k) ?: return@forEach
         val f = d.optString("fecha").ifEmpty { k.removePrefix("padel-").take(10) }
-        l += Actividad("padel", f, d.optLong("dur"), d.optInt("kcal"), num(d, "pm"), num(d, "pmax"), d.optBoolean("kcalEst"))
+        l += Actividad("padel", f, d.optLong("dur"), com.bandeja.shared.Partidos.kcal(d) ?: 0, num(d, "pm"), num(d, "pmax"), d.optBoolean("kcalEst"))
     }
     Docs.keys("bici-").forEach { k ->
         val d = Docs.get(k) ?: return@forEach

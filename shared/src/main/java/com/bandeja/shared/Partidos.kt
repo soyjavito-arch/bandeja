@@ -76,7 +76,7 @@ object Partidos {
         }
         return Resumen(key, inicio, sets, d.optString("ganador").takeIf { it == "azul" || it == "verde" },
             d.optBoolean("terminado", true), d.optLong("dur"),
-            if (d.isNull("pm")) null else d.optInt("pm"), if (d.isNull("kcal")) null else d.optInt("kcal"),
+            if (d.isNull("pm")) null else d.optInt("pm"), kcal(d),
             d.optBoolean("unSet", sets.size == 1 && d.optBoolean("terminado", true)), d.optString("nota"),
             d.optString("clase").ifEmpty { "partido" })
     }
@@ -89,7 +89,7 @@ object Partidos {
 
     /**
      * Calorías por minuto en sus partidos de verdad (los grabados con el reloj, de 10 min o más).
-     * Sin partidos grabados, se usa un pulso medio de pádel de 130 con su fórmula.
+     * Sin partidos grabados: pádel a 6 MET (unas 8,4 kcal/min con su peso). Keytel a pulso supuesto daba de más.
      */
     fun kcalPorMinuto(): Double {
         var kcal = 0.0; var min = 0.0
@@ -100,7 +100,7 @@ object Partidos {
             val c = d.optDouble("kcal", 0.0)
             if (m >= 10 && c > 0) { kcal += c; min += m }
         }
-        return if (min > 0) kcal / min else Kcal.porMinuto(130)
+        return if (min > 0) kcal / min else 6.0 * Kcal.PESO / 60.0
     }
 
     /** Pulso medio de sus partidos grabados (para los apuntados a mano), o null si no hay. */
@@ -108,6 +108,13 @@ object Partidos {
         val l = Docs.keys("padel-").mapNotNull { k -> Docs.get(k)?.takeIf { it.optString("src") != "manual" && !it.isNull("pm") }?.optInt("pm") }
             .filter { it > 0 }
         return if (l.isEmpty()) null else l.average().toInt()
+    }
+
+    /** Calorías del partido: las estimadas se recalculan siempre con la estimación actual. */
+    fun kcal(d: JSONObject): Int? = when {
+        d.optBoolean("kcalEst") -> kcalEstimadas(d.optLong("dur"))
+        d.isNull("kcal") || !d.has("kcal") -> null
+        else -> d.optInt("kcal")
     }
 
     fun kcalEstimadas(durSeg: Long): Int = Math.round(kcalPorMinuto() * durSeg / 60.0).toInt()
