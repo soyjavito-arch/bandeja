@@ -133,10 +133,10 @@ object Kcal {
 /** Zonas de pulso de Javi, las mismas que le da Polar (máx. 175). */
 object Zonas {
     /**
-     * Pulso donde empieza cada zona, las de Polar (Karvonen: reposo 50, máximo 175; 50/60/70/80/90 % de la reserva):
-     * Z1 112, Z2 125, Z3 138, Z4 150, Z5 162; 6 = máximo. Confirmado por Javi el 21/11/2026.
+     * Pulso donde empieza cada zona (Javi, 21/11/2026): Z2 de 120 a 133 y el resto con el mismo ancho
+     * (unas 13-14 pulsaciones): Z1 106, Z2 120, Z3 134, Z4 147, Z5 160; 6 = máximo (175).
      */
-    private val LIMITES = intArrayOf(112, 125, 138, 150, 162, 175)
+    private val LIMITES = intArrayOf(106, 120, 134, 147, 160, 175)
 
     fun max(): Int = LIMITES[5]
 
