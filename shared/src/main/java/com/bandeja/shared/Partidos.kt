@@ -155,6 +155,8 @@ object Partidos {
         d.put("ganador", if (ga > gb) "azul" else if (gb > ga) "verde" else JSONObject.NULL)
         d.put("nota", nota)
         d.put("unSet", unSet)
+        // Editado a mano con ganador (1 set ganado, o 2 en partido a 3 sets): queda terminado.
+        if (if (unSet) ga != gb else (ga >= 2 || gb >= 2)) d.put("terminado", true)
         if (clase != null) d.put("clase", clase)
         if (nuevaFecha != null && clave(nuevaFecha) != key) {
             d.put("inicio", Fechas.iso(nuevaFecha))
