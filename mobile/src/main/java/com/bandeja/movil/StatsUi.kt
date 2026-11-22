@@ -324,10 +324,13 @@ private fun StatsPadel(sel: String) {
         if (ps.isEmpty()) { Text("Todavía no hay partidos.", color = Gris, fontSize = 14.sp); return@Caja }
         DiaElegido(sel, "padel")
         Periodos(sel, ps, { com.bandeja.shared.Fechas.dia(it.inicio) }) { l ->
-            val gan = l.count { it.ganador == "azul" }
-            val per = l.count { it.ganador == "verde" }
+            // Los sets sueltos de entreno del mismo día cuentan como un solo partido (gana quien gane más sets).
+            val grupos = l.groupBy { if (esEntreno(it.unSet, it.clase)) "e-" + com.bandeja.shared.Fechas.dia(it.inicio) else it.key }.values
+            val res = grupos.map { g -> g.count { it.ganador == "azul" } - g.count { it.ganador == "verde" } }
+            val gan = res.count { it > 0 }
+            val per = res.count { it < 0 }
             FilaCifras(
-                Triple("${l.size}", "partidos", Tinta),
+                Triple("${grupos.size}", if (grupos.size == 1) "partido" else "partidos", Tinta),
                 Triple("$gan-$per", "ganados-perdidos", Azul),
                 Triple(if (gan + per > 0) "${gan * 100 / (gan + per)}%" else "—", "victorias", Verde),
             )
@@ -414,6 +417,9 @@ private fun StatsBici(sel: String) {
 // =================== TOTAL: DÍA, SEMANA, MES ===================
 
 /** Una actividad cualquiera (sesión de gym, partido o bici) con lo que importa para sumar. */
+/** Set suelto de entreno (partido a 1 set o marcado como entreno): los del mismo día cuentan como un partido. */
+private fun esEntreno(unSet: Boolean, clase: String) = clase != "clase" && (unSet || clase == "entreno")
+
 private data class Actividad(val tipo: String, val fecha: String, val dur: Long, val kcal: Int, val pm: Int?, val pmax: Int?, val est: Boolean)
 
 private fun actividades(): List<Actividad> {
@@ -426,10 +432,18 @@ private fun actividades(): List<Actividad> {
         if (d.optString("fecha") !in (hechas[d.optString("dia")] ?: emptyList())) return@forEach
         l += Actividad("gym", d.optString("fecha"), d.optLong("dur"), d.optInt("kcal"), num(d, "pm"), num(d, "pmax"), d.optBoolean("kcalEst"))
     }
+    // Pádel: los sets sueltos de entreno del mismo día se juntan en una sola actividad.
+    val entrenos = LinkedHashMap<String, MutableList<Actividad>>()
     Docs.keys("padel-").forEach { k ->
         val d = Docs.get(k) ?: return@forEach
         val f = d.optString("fecha").ifEmpty { k.removePrefix("padel-").take(10) }
-        l += Actividad("padel", f, d.optLong("dur"), com.bandeja.shared.Partidos.kcal(d) ?: 0, num(d, "pm"), num(d, "pmax"), d.optBoolean("kcalEst"))
+        val a = Actividad("padel", f, d.optLong("dur"), com.bandeja.shared.Partidos.kcal(d) ?: 0, num(d, "pm"), num(d, "pmax"), d.optBoolean("kcalEst"))
+        if (esEntreno(d.optBoolean("unSet"), d.optString("clase").ifEmpty { "partido" })) entrenos.getOrPut(f) { ArrayList() } += a else l += a
+    }
+    entrenos.forEach { (f, g) ->
+        val conPulso = g.filter { it.pm != null && it.dur > 0 }
+        val pm = if (conPulso.isEmpty()) null else (conPulso.sumOf { it.pm!!.toLong() * it.dur } / conPulso.sumOf { it.dur }).toInt()
+        l += Actividad("padel", f, g.sumOf { it.dur }, g.sumOf { it.kcal }, pm, g.mapNotNull { it.pmax }.maxOrNull(), g.any { it.est })
     }
     Docs.keys("bici-").forEach { k ->
         val d = Docs.get(k) ?: return@forEach
