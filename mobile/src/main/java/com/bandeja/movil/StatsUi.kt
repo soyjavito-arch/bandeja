@@ -117,7 +117,14 @@ private fun Calendario(sel: String, onSel: (String) -> Unit) {
     // Qué se hizo cada día: entrenos del gym, pádel y bici.
     val marcas = HashMap<String, MutableList<String>>()
     Gym.sesiones().forEach { (dia, fechas) -> fechas.forEach { marcas.getOrPut(it) { mutableListOf() }.add(dia) } }
-    Docs.keys("padel-").forEach { marcas.getOrPut(it.removePrefix("padel-").take(10)) { mutableListOf() }.add("padel") }
+    // Los sets sueltos de entreno del mismo día cuentan como un partido.
+    val entrenoDia = HashSet<String>()
+    Docs.keys("padel-").forEach { k ->
+        val f = k.removePrefix("padel-").take(10)
+        val d = Docs.get(k)
+        if (d != null && esEntreno(d.optBoolean("unSet"), d.optString("clase").ifEmpty { "partido" }) && !entrenoDia.add(f)) return@forEach
+        marcas.getOrPut(f) { mutableListOf() }.add("padel")
+    }
     Docs.keys("bici-").forEach { marcas.getOrPut(it.removePrefix("bici-").take(10)) { mutableListOf() }.add("bici") }
     fun color(t: String) = when (t) { "padel" -> Verde; "bici" -> Rosa; else -> colorDia(t) }
 
