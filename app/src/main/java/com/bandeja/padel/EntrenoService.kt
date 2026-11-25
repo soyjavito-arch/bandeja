@@ -203,6 +203,8 @@ class EntrenoService : Service() {
                 Avisos.vibrar(this, if (conDescanso) Avisos.BREAK else Avisos.FINISH)
             }
         }
+        // Empieza una serie por tiempo (también la que arranca sola tras el descanso): vibra como «Start».
+        if (tn?.tipo == "trabajo" && !tn.pausa && tn.restanteMs(now) > 0 && (tr == null || tr.key != tn.key || tr.serie != tn.serie)) Avisos.vibrar(this, Avisos.START)
         if (tn?.tipo == "trabajo") ultTrabajo = tn
         // Plancha lateral: vibra a mitad de la serie para cambiar de lado.
         if (tn != null && tn.tipo == "trabajo" && tn.key.endsWith("-planchaLat") && !tn.pausa) {

@@ -615,6 +615,22 @@ private fun StatsGymDia(sel: String) {
         if (hechas.isNotEmpty()) Text(hechas.joinToString(" + ") { Rutina.dia(it)?.tag ?: it }, color = colorDia(hechas.first()),
             fontSize = 20.sp, fontFamily = Barlow, fontWeight = FontWeight.Bold)
         DiaElegido(sel, "gym")
+        // Cada rutina del día, con su tiempo y kcal; «Editar» para corregir fallos (un cronómetro que siguió corriendo…).
+        var editando by remember(sel) { mutableStateOf<String?>(null) }
+        hechas.forEach { id ->
+            val d = Docs.get("gym-$sel-$id")
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(colorDia(id)))
+                Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                    Text(Rutina.dia(id)?.tag ?: id, color = Tinta, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text(listOfNotNull(d?.let { horas(it.optLong("dur")) }, d?.takeIf { !it.isNull("kcal") }?.let { "🔥 ${it.optInt("kcal")}" },
+                        d?.takeIf { !it.isNull("pm") && it.has("pm") }?.let { "♥ ${it.optInt("pm")}" }).joinToString(" · "), color = Gris, fontSize = 15.sp)
+                }
+                Pildora("Editar", Tarjeta2) { editando = id }
+            }
+        }
+        editando?.let { id -> EditarGym(sel, id) { editando = null } }
+        HorizontalDivider(Modifier.padding(vertical = 8.dp), color = Linea)
         Periodos(sel, actividades().filter { it.tipo == "gym" }, { it.fecha }) { l ->
             FilaCifras(
                 Triple("${l.size}", "sesiones", Tinta),
@@ -624,4 +640,35 @@ private fun StatsGymDia(sel: String) {
         }
     }
     Spacer(Modifier.height(10.dp))
+}
+
+/** Corregir a mano el tiempo, las kcal y el pulso medio de una rutina hecha. */
+@Composable
+private fun EditarGym(fecha: String, dia: String, onCerrar: () -> Unit) {
+    val d = remember(fecha, dia) { Docs.get("gym-$fecha-$dia") }
+    var min by remember(fecha, dia) { mutableIntStateOf(((d?.optLong("dur") ?: 0L) / 60).toInt()) }
+    var kcal by remember(fecha, dia) { mutableIntStateOf(d?.optInt("kcal") ?: 0) }
+    var pm by remember(fecha, dia) { mutableIntStateOf(if (d == null || d.isNull("pm") || !d.has("pm")) 0 else d.optInt("pm")) }
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        title = { Text(Rutina.dia(dia)?.tag ?: dia, color = colorDia(dia), fontFamily = Barlow, fontWeight = FontWeight.Bold, fontSize = 24.sp) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Tiempo", color = Gris, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                    Paso(horas(min * 60L), "", Tinta, onMenos = { min = (min - 5).coerceAtLeast(5) }, onMas = { min = (min + 5).coerceAtMost(300) })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Kcal", color = Gris, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                    Paso("$kcal", "", Naranja, onMenos = { kcal = (kcal - 10).coerceAtLeast(0) }, onMas = { kcal = (kcal + 10).coerceAtMost(3000) })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Pulso medio", color = Gris, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                    Paso(if (pm > 0) "$pm" else "—", "", Rojo, onMenos = { pm = (pm - 1).coerceAtLeast(0) }, onMas = { pm = if (pm == 0) 100 else (pm + 1).coerceAtMost(200) })
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { Gym.editarRegistro(fecha, dia, min * 60L, kcal, pm.takeIf { it > 0 }); onCerrar() }) { Text("Guardar", fontSize = 17.sp, fontWeight = FontWeight.Bold) } },
+        dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar", fontSize = 17.sp) } },
+    )
 }

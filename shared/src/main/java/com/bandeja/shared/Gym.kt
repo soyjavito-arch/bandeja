@@ -322,6 +322,14 @@ object Gym {
         val s = sesion()
         val t = s.timer
         if (t != null && t.tipo == "trabajo" && t.terminado(now)) { terminarTrabajo(s, t); return }
+        // Serie por tiempo (plancha…): al acabar el descanso arranca sola la siguiente serie.
+        if (t != null && t.tipo == "descanso" && t.terminado(now) && s.fin == 0L) {
+            val d = Rutina.dia(t.key.substringBefore('-'))
+            val ej = d?.ejercicios?.firstOrNull { clave(d.id, it) == t.key }
+            if (d != null && ej != null && ej.porTiempo && s.hechas(t.key).size < ej.numSeries) {
+                empezarTrabajo(d, ej, primeraPendiente(d, ej)); return
+            }
+        }
         // Ejercicio con todas las series hechas y su último descanso ya acabado (o saltado): se para su cronómetro.
         val parar = s.tiempos.filter { (k, te) ->
             if (te.second != 0L) return@filter false
@@ -410,12 +418,22 @@ object Gym {
         val k = "gym-${s.fecha}-$dia"
         val prev = Docs.get(k)
         if (est && prev != null && !prev.optBoolean("kcalEst")) return
+        if (prev?.optBoolean("editado") == true) return // corregida a mano en estadísticas: no se pisa
         Docs.put(k, JSONObject().apply {
             put("fecha", s.fecha); put("dia", dia); put("inicio", Fechas.iso(s.inicio))
             put("dur", s.duracionMs(System.currentTimeMillis()) / 1000)
             put("kcal", kcal ?: JSONObject.NULL); put("pm", pm ?: JSONObject.NULL); put("pmax", pmax ?: JSONObject.NULL)
             put("kcalEst", est)
         })
+    }
+
+    /** Corrección a mano desde estadísticas (p. ej. un cronómetro que se quedó corriendo). */
+    fun editarRegistro(fecha: String, dia: String, durSeg: Long, kcal: Int, pm: Int?) {
+        val k = "gym-$fecha-$dia"
+        val d = Docs.get(k) ?: JSONObject().apply { put("fecha", fecha); put("dia", dia); put("pmax", JSONObject.NULL) }
+        d.put("dur", durSeg); d.put("kcal", kcal); d.put("pm", pm ?: JSONObject.NULL)
+        d.put("kcalEst", false); d.put("editado", true)
+        Docs.put(k, d)
     }
 
     /** Deshace «Terminar»: el cronómetro sigue desde donde se quedó (sin contar el rato parado). */
