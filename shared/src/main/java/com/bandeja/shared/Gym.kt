@@ -165,6 +165,16 @@ object Gym {
         val tt = if (timerViejo != null && timerViejo == doc.opt("timer").toString()) viejo?.optLong("tt") ?: 0L else now
         doc.put("dt", dt)
         doc.put("tt", tt)
+        // Hora del último cambio del estado (inicio, fin, pausa…) y de cada cronómetro de ejercicio,
+        // para que al juntar móvil y reloj gane el cambio de verdad y no la copia vieja del otro.
+        val v = if (mismoDia) viejo else null
+        val igualEstado = v != null && ESTADO.all { v.opt(it)?.toString() == doc.opt(it)?.toString() }
+        doc.put("st", if (igualEstado) v!!.optLong("st") else now)
+        val ejV = v?.optJSONObject("ej"); val etV = v?.optJSONObject("et")
+        val ejN = doc.getJSONObject("ej")
+        doc.put("et", JSONObject().apply {
+            ejN.keys().forEach { k -> put(k, if (ejV?.optJSONArray(k)?.toString() == ejN.optJSONArray(k)?.toString()) etV?.optLong(k) ?: 0L else now) }
+        })
         Docs.put(LIVE, doc)
     }
 
@@ -173,12 +183,19 @@ object Gym {
      * cada serie se queda con su último cambio, el temporizador con el más reciente
      * y el resto (inicio, fin, pausa…) con la versión más nueva.
      */
+    private val ESTADO = listOf("dia", "start", "end", "pausa", "parado")
+
     fun mezclar(a: JSONObject, ta: Long, b: JSONObject, tb: Long): JSONObject {
         if (a.optString("d") != b.optString("d")) return if (ta >= tb) a else b
         val nuevo = if (ta >= tb) a else b
         val otro = if (ta >= tb) b else a
         val out = JSONObject()
-        listOf("d", "dia", "start", "end", "pausa", "parado").forEach { out.put(it, nuevo.opt(it) ?: JSONObject.NULL) }
+        // Estado de la sesión (inicio, fin, pausa…): el que se cambió más tarde.
+        val sa = a.optLong("st"); val sb = b.optLong("st")
+        val conEstado = if (sa == sb) nuevo else if (sa > sb) a else b
+        out.put("d", nuevo.opt("d") ?: JSONObject.NULL)
+        ESTADO.forEach { out.put(it, conEstado.opt(it) ?: JSONObject.NULL) }
+        out.put("st", maxOf(sa, sb))
         // Series: la última marca de cada una gana.
         val dt = JSONObject()
         val da = a.optJSONObject("dt") ?: JSONObject(); val db = b.optJSONObject("dt") ?: JSONObject()
@@ -204,8 +221,15 @@ object Gym {
         // Cronómetros de ejercicio: los de los dos, y si coinciden, el de la versión más nueva.
         val ej = JSONObject()
         val en = nuevo.optJSONObject("ej") ?: JSONObject(); val eo = otro.optJSONObject("ej") ?: JSONObject()
-        (en.keys().asSequence() + eo.keys().asSequence()).toSortedSet().forEach { k -> ej.put(k, en.optJSONArray(k) ?: eo.optJSONArray(k)) }
+        val etn = nuevo.optJSONObject("et") ?: JSONObject(); val eto = otro.optJSONObject("et") ?: JSONObject()
+        val et = JSONObject()
+        (en.keys().asSequence() + eo.keys().asSequence()).toSortedSet().forEach { k ->
+            val usarOtro = en.optJSONArray(k) == null || (eo.optJSONArray(k) != null && eto.optLong(k) > etn.optLong(k))
+            ej.put(k, if (usarOtro) eo.optJSONArray(k) else en.optJSONArray(k))
+            et.put(k, maxOf(etn.optLong(k), eto.optLong(k)))
+        }
         out.put("ej", ej)
+        out.put("et", et)
         // Temporizador (descanso o serie por tiempo): el último que se tocó.
         val conTimer = if (a.optLong("tt") >= b.optLong("tt")) a else b
         out.put("timer", conTimer.opt("timer") ?: JSONObject.NULL)
