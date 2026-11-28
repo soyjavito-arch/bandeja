@@ -212,10 +212,14 @@ private fun SesionCaja(ses: Gym.Sesion, now: Long, grande: Boolean, ejKey: Strin
                     Text(Fechas.hms(ses.duracionMs(now) / 1000), color = if (ses.pausada) Naranja else Tinta,
                         fontSize = if (grande) 50.sp else 36.sp, fontFamily = Barlow, fontWeight = FontWeight.Bold)
                 }
-                if (grande) Pulso.leer()?.let { (hr, kcal) ->
+                // En marcha: pulso y kcal en directo. Terminada: pulso medio y kcal guardados de la sesión.
+                val datos: Pair<Int?, Int>? = if (ses.fin > 0) Docs.get("gym-${ses.fecha}-${ses.dia}")
+                    ?.takeIf { !it.isNull("kcal") && it.has("kcal") }?.let { (if (it.isNull("pm") || !it.has("pm")) null else it.optInt("pm")) to it.optInt("kcal") }
+                    else Pulso.leer()?.let { (hr, kcal) -> hr to kcal }
+                if (grande) datos?.let { (hr, kcal) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("♥ $hr", color = Rojo, fontSize = 24.sp, fontFamily = Barlow, fontWeight = FontWeight.Bold)
-                        Text("    🔥 $kcal kcal", color = Naranja, fontSize = 24.sp, fontFamily = Barlow, fontWeight = FontWeight.Bold)
+                        if (hr != null) Text("♥ $hr    ", color = Rojo, fontSize = 24.sp, fontFamily = Barlow, fontWeight = FontWeight.Bold)
+                        Text("🔥 $kcal kcal", color = Naranja, fontSize = 24.sp, fontFamily = Barlow, fontWeight = FontWeight.Bold)
                     }
                 }
             }

@@ -419,10 +419,15 @@ object Gym {
         val prev = Docs.get(k)
         if (est && prev != null && !prev.optBoolean("kcalEst")) return
         if (prev?.optBoolean("editado") == true) return // corregida a mano en estadísticas: no se pisa
+        // Misma sesión con más kcal ya medidas (p. ej. las del reloj): no se bajan con una medida más corta
+        // (la del móvil con pocos pulsos, o el reloj tras reiniciarse la app). Solo se actualiza el tiempo.
+        val mantener = !est && prev != null && !prev.optBoolean("kcalEst") && prev.optString("inicio") == Fechas.iso(s.inicio) &&
+            !prev.isNull("kcal") && prev.optInt("kcal") > (kcal ?: 0)
         Docs.put(k, JSONObject().apply {
             put("fecha", s.fecha); put("dia", dia); put("inicio", Fechas.iso(s.inicio))
             put("dur", s.duracionMs(System.currentTimeMillis()) / 1000)
-            put("kcal", kcal ?: JSONObject.NULL); put("pm", pm ?: JSONObject.NULL); put("pmax", pmax ?: JSONObject.NULL)
+            if (mantener) { put("kcal", prev!!.opt("kcal")); put("pm", prev.opt("pm") ?: JSONObject.NULL); put("pmax", prev.opt("pmax") ?: JSONObject.NULL) }
+            else { put("kcal", kcal ?: JSONObject.NULL); put("pm", pm ?: JSONObject.NULL); put("pmax", pmax ?: JSONObject.NULL) }
             put("kcalEst", est)
         })
     }
