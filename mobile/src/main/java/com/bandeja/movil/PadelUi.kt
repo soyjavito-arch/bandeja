@@ -78,6 +78,7 @@ fun PadelTab(v: Int, onInicio: () -> Unit) {
             Pildora("+ Añadir a mano", Verde) { editando = NUEVO }
         }
         Spacer(Modifier.height(6.dp))
+        androidx.compose.runtime.LaunchedEffect(Unit) { Partidos.juntarEntrenos() }
         val todos = Partidos.todos()
         if (todos.isEmpty()) Text("Todavía no hay partidos guardados.", color = Gris, fontSize = 14.sp)
         todos.groupBy { Fechas.dia(it.inicio) }.forEach { (_, lista) ->

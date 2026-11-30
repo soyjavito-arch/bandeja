@@ -136,6 +136,47 @@ object Partidos {
         editar(k, sets, nota, unSet, null, durSeg, clase)
     }
 
+    /**
+     * Entrenos del mismo día (sets sueltos a 1 set): se juntan en un solo partido con todos sus sets (en orden),
+     * tiempo y kcal sumados, pulso medio ponderado y el máximo. Se queda el primero y se borran los demás.
+     */
+    fun juntarEntrenos() {
+        val grupos = Docs.keys("padel-").mapNotNull { k -> Docs.get(k)?.let { k to it } }
+            .filter { (_, d) -> d.optString("clase") == "entreno" }
+            .groupBy { (k, d) -> d.optString("fecha").ifEmpty { k.removePrefix("padel-").take(10) } }
+        grupos.values.filter { it.size > 1 }.forEach { g ->
+            val orden = g.sortedBy { it.first }
+            val (k0, d0) = orden.first()
+            val sets = JSONArray(); val hr = JSONArray()
+            var ga = 0; var gb = 0; var pa = 0; var pb = 0
+            var dur = 0L; var kcal = 0; var est = false; var sumaPm = 0L; var durPm = 0L
+            var pmax: Int? = null; var pmin: Int? = null
+            val notas = ArrayList<String>()
+            orden.forEach { (_, d) ->
+                d.optJSONArray("sets")?.let { a -> (0 until a.length()).forEach { i -> a.optJSONArray(i)?.let { x ->
+                    sets.put(x); if (x.optInt(0) > x.optInt(1)) ga++ else if (x.optInt(1) > x.optInt(0)) gb++ } } }
+                d.optJSONArray("hr")?.let { a -> (0 until a.length()).forEach { hr.put(a.opt(it)) } }
+                d.optJSONArray("ptos")?.let { pa += it.optInt(0); pb += it.optInt(1) }
+                val du = d.optLong("dur"); dur += du
+                kcal += kcal(d) ?: 0; if (d.optBoolean("kcalEst")) est = true
+                if (!d.isNull("pm") && d.has("pm") && du > 0) { sumaPm += d.optInt("pm") * du; durPm += du }
+                if (!d.isNull("pmax") && d.has("pmax")) pmax = maxOf(pmax ?: 0, d.optInt("pmax"))
+                if (!d.isNull("pmin") && d.has("pmin")) pmin = minOf(pmin ?: 999, d.optInt("pmin"))
+                d.optString("nota").takeIf { it.isNotBlank() && it !in notas }?.let { notas += it }
+            }
+            d0.put("sets", sets); d0.put("hr", hr); d0.put("ptos", JSONArray().put(pa).put(pb))
+            d0.put("setsG", JSONArray().put(ga).put(gb))
+            d0.put("marcador", (0 until sets.length()).joinToString(" ") { "${sets.getJSONArray(it).optInt(0)}-${sets.getJSONArray(it).optInt(1)}" })
+            d0.put("ganador", if (ga > gb) "azul" else if (gb > ga) "verde" else JSONObject.NULL)
+            d0.put("dur", dur); d0.put("kcal", kcal); d0.put("kcalEst", est)
+            d0.put("pm", if (durPm > 0) (sumaPm / durPm).toInt() else JSONObject.NULL)
+            d0.put("pmax", pmax ?: JSONObject.NULL); d0.put("pmin", pmin ?: JSONObject.NULL)
+            d0.put("nota", notas.joinToString(" · ")); d0.put("unSet", false); d0.put("terminado", true)
+            Docs.put(k0, d0)
+            orden.drop(1).forEach { (k, _) -> Docs.delete(k) }
+        }
+    }
+
     /** Guarda los cambios hechos a mano en el móvil. */
     fun editar(key: String, sets: List<Pair<Int, Int>>, nota: String, unSet: Boolean, nuevaFecha: Long?, durSeg: Long? = null, clase: String? = null) {
         val d = Docs.get(key) ?: return
@@ -164,5 +205,6 @@ object Partidos {
             Docs.delete(key)
             Docs.put(clave(nuevaFecha), d)
         } else Docs.put(key, d)
+        juntarEntrenos()
     }
 }
