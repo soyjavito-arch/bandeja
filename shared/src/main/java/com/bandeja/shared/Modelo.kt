@@ -67,10 +67,8 @@ data class Ejercicio(
 /** Pasos de kilos igual que en la web: de 0,5 en 0,5 hasta 60 y de 2,5 en 2,5 hasta 200. */
 object Kilos {
     val pasos: List<Double> = buildList {
-        var k = 0.0
-        while (k <= 60.0) { add(k); k += 0.5 }
-        k = 61.0 // por encima de 60, de 1 en 1 (máquinas de 63, 64…)
-        while (k <= 200.0) { add(k); k += 1.0 }
+        var k = 0.0 // todo de medio en medio kilo
+        while (k <= 200.0) { add(k); k += 0.5 }
     }
 
     fun subir(kg: Double?): Double = pasos.firstOrNull { it > (kg ?: -1.0) + 1e-6 } ?: pasos.last()
