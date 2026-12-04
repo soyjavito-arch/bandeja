@@ -69,8 +69,8 @@ object Kilos {
     val pasos: List<Double> = buildList {
         var k = 0.0
         while (k <= 60.0) { add(k); k += 0.5 }
-        k = 62.5
-        while (k <= 200.0) { add(k); k += 2.5 }
+        k = 61.0 // por encima de 60, de 1 en 1 (máquinas de 63, 64…)
+        while (k <= 200.0) { add(k); k += 1.0 }
     }
 
     fun subir(kg: Double?): Double = pasos.firstOrNull { it > (kg ?: -1.0) + 1e-6 } ?: pasos.last()
