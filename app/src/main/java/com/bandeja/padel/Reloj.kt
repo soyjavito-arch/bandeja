@@ -211,6 +211,9 @@ fun GymReloj(onSalir: () -> Unit) {
     val dia = diaId?.let { Rutina.dia(it) }
     var idx by remember { mutableIntStateOf(dia?.let { Gym.actual(it) } ?: 0) }
     var verControles by remember { mutableStateOf(false) }
+    // Los botones de pausa/saltar del descanso se esconden solos: en cada descanso nuevo y a los 5 s de sacarlos.
+    LaunchedEffect(ses.timer?.key, ses.timer?.serie, ses.timer?.tipo) { verControles = false }
+    LaunchedEffect(verControles) { if (verControles) { kotlinx.coroutines.delay(5000); verControles = false } }
     // Si se apunta una serie en el móvil (de otro ejercicio), el reloj se va a ese ejercicio.
     val tKey = ses.timer?.key
     LaunchedEffect(tKey, ses.timer?.serie) {
