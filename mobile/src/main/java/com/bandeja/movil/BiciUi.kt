@@ -84,7 +84,10 @@ private fun EnMarcha(v: Bici.Vivo) {
                 color = Gris, fontSize = 12.sp)
         }
         Spacer(Modifier.weight(1f))
-        Text(Fechas.hms(v.segundos), color = Tinta, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+        // El dato llega cada 2 s: entre medias se cuenta aquí, para que los segundos pasen de uno en uno.
+        val ahoraMs = ahora(250)
+        val seg = v.segundos + if (v.pausa) 0L else ((ahoraMs - v.t) / 1000).coerceIn(0L, 5L)
+        Text(Fechas.hms(seg), color = Tinta, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
     }
     Caja(color = Tarjeta2) {
         Row(verticalAlignment = Alignment.Bottom) {
