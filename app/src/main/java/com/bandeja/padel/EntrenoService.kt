@@ -388,7 +388,9 @@ class EntrenoService : Service() {
                 }
             }
             val hr = if (polarVivo) hrPolar else Pulsometro.bpm.value
-            if (tickN % 2 == 0L) ritmo.ajustar(Bici.ajustes())
+            if (tickN % 2 == 0L) ritmo.ajustar(Bici.ajustes())?.let { ev ->
+                Avisos.vibrar(this@EntrenoService, when (ev) { "start" -> Avisos.START; "break" -> Avisos.BREAK; else -> Avisos.FINISH })
+            }
             val s = seg(now)
             if (!pausa && hr > 0 && s != ultimoSeg) {
                 ultimoSeg = s

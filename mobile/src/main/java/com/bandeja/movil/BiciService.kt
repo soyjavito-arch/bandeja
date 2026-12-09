@@ -142,7 +142,35 @@ class BiciService : Service() {
     }
 
     private fun decir(t: String) {
-        if (ttsListo) tts?.speak(t, TextToSpeech.QUEUE_FLUSH, null, t)
+        if (ttsListo) tts?.speak(t, TextToSpeech.QUEUE_FLUSH, android.os.Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1f) }, t)
+    }
+
+    private fun aviso(ev: String) {
+        when (ev) {
+            "start" -> { voz(R.raw.voz_start, "Start"); vibrar(longArrayOf(0, 500)) }
+            "break" -> { voz(R.raw.voz_break, "Break"); vibrar(longArrayOf(0, 200, 100, 200, 100, 200)) }
+            "finish" -> { voz(R.raw.voz_finished, "Finish"); vibrar(longArrayOf(0, 600, 200, 600, 200, 900)) }
+        }
+    }
+
+    // Voz grabada (la misma del gym), a todo volumen y bajando un momento la música para que se oiga bien.
+    private var reproductor: android.media.MediaPlayer? = null
+    private fun voz(res: Int, texto: String) {
+        val ok = runCatching {
+            val attrs = android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build()
+            val am = getSystemService(android.media.AudioManager::class.java)
+            val foco = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attrs).build()
+            am.requestAudioFocus(foco)
+            reproductor?.release()
+            reproductor = android.media.MediaPlayer.create(this, res, attrs, am.generateAudioSessionId())?.apply {
+                setVolume(1f, 1f)
+                setOnCompletionListener { it.release(); if (reproductor === it) reproductor = null; am.abandonAudioFocusRequest(foco) }
+                start()
+            }
+            if (reproductor == null) { am.abandonAudioFocusRequest(foco); false } else true
+        }.getOrDefault(false)
+        if (!ok) decir(texto)
     }
 
     private fun vibrar(p: LongArray) {
@@ -248,7 +276,7 @@ class BiciService : Service() {
             if (nueva != fuente && now - inicio > 15_000) { fuente = nueva; vibrar(longArrayOf(0, 120, 80, 120)) }
             if (!polarVivo && polar == null) _estado.value = if (relojVivo) "Pulso del reloj" else "Esperando el pulso del reloj…"
             val hr = if (polarVivo) hrPolar else if (relojVivo) hrReloj else 0
-            if (tickN % 2 == 0L) ritmo.ajustar(Bici.ajustes())
+            if (tickN % 2 == 0L) ritmo.ajustar(Bici.ajustes())?.let { aviso(it) }
             val s = seg(now)
             if (!pausa && hr > 0 && s != ultimoSeg) {
                 ultimoSeg = s
@@ -258,11 +286,7 @@ class BiciService : Service() {
                 if (s % 10 == 0L) muestras.put(JSONArray().apply { put(s); put(hr) })
                 if (s % 5 == 0L) { hrs.addLast(hr); while (hrs.size > 72) hrs.removeFirst() }
                 ritmo.pulso(hr, now)?.let { ev ->
-                    when (ev) {
-                        "start" -> { decir("Start"); vibrar(longArrayOf(0, 500)) }
-                        "break" -> { decir("Break"); vibrar(longArrayOf(0, 200, 100, 200, 100, 200)) }
-                        "finish" -> { decir("Finish"); vibrar(longArrayOf(0, 600, 200, 600, 200, 900)) }
-                    }
+                    aviso(ev)
                     publicar(now, hr)
                 }
             }

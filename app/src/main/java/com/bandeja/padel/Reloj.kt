@@ -738,7 +738,9 @@ private fun BiciEnMarcha(v: JSONObject?, onPausa: () -> Unit, onParar: () -> Uni
                     "fin" -> "✓ $n HECHOS"
                     else -> (if (sube) "▲ " else "▼ ") + "$num/$n  ${Fechas.mmss(ms)}"
                 }, fontSize = 28.sp, lineHeight = 30.sp, fontFamily = Barlow, fontWeight = FontWeight.Bold,
-                    color = if (sube) NaranjaTxt else if (estado == "recuperando") Color(0xFF5DA3F0) else Color.White)
+                    color = if (sube) NaranjaTxt else if (estado == "recuperando") Color(0xFF5DA3F0) else Color.White,
+                    // Tocar el cambio: termina la subida (si no llegas al pulso) o el descanso, a mano.
+                    modifier = Modifier.clickable(enabled = ritmoActivo && (sube || estado == "recuperando")) { Bici.forzarCambio() })
                 val sig = if (!ritmoActivo) "En pausa" else when (estado) {
                     "subiendo" -> "Break a ${ritmo.optInt("hi")}"
                     "recuperando" -> "Start a ${ritmo.optInt("lo")}"

@@ -220,6 +220,11 @@ private fun CajaRitmo(r: JSONObject?) {
             // Empezar / Pausar: con pausa no cuenta ni avisa; al seguir, el cronómetro sigue donde estaba.
             Pildora(if (aj.marcha) "❚❚ Pausar cambios" else if (num == 0) "▶ Empezar cambios" else "▶ Seguir cambios",
                 if (aj.marcha) Tarjeta else Naranja, Modifier.fillMaxWidth().padding(vertical = 4.dp)) { set(if (aj.marcha) aj.copy(marcha = false) else aj.copy(on = true, marcha = true)) }
+            // A mano: terminar la subida si no llegas al pulso, o acabar el descanso antes.
+            if (aj.marcha && (estado == "subiendo" || estado == "recuperando")) {
+                Pildora(if (estado == "subiendo") "■ Terminar subida" else "▶ Siguiente cambio",
+                    if (estado == "subiendo") Azul else Naranja, Modifier.fillMaxWidth().padding(vertical = 4.dp)) { Bici.forzarCambio() }
+            }
             Fila("Número de cambios", "${aj.n}", { set(aj.copy(n = (aj.n - 1).coerceAtLeast(1))) }, { set(aj.copy(n = (aj.n + 1).coerceAtMost(30))) })
             Fila("«Start» al bajar a", "${aj.lo}", { set(aj.copy(lo = (aj.lo - 1).coerceAtLeast(60))) }, { set(aj.copy(lo = (aj.lo + 1).coerceAtMost(aj.hi - 5))) })
             Fila("«Break» al llegar a", "${aj.hi}", { set(aj.copy(hi = (aj.hi - 1).coerceAtLeast(aj.lo + 5))) }, { set(aj.copy(hi = (aj.hi + 1).coerceAtMost(210))) })

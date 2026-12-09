@@ -19,19 +19,22 @@ object Bici {
 
     /** marcha: los cambios de ritmo están en marcha (botón Empezar/Pausar); al empezar una bici se ponen en pausa. */
     data class Ajustes(val gps: Boolean = false, val on: Boolean = false, val n: Int = 6, val lo: Int = 120, val hi: Int = 165,
-                       val marcha: Boolean = false)
+                       val marcha: Boolean = false, val forzar: Long = 0L)
 
     fun ajustes(): Ajustes {
         val o = Docs.get(CFG) ?: return Ajustes()
         val c = o.optJSONObject("cambios") ?: JSONObject()
         return Ajustes(o.optBoolean("gps"), c.optBoolean("on"), c.optInt("n", 6).coerceIn(1, 30),
-            c.optInt("lo", 120), c.optInt("hi", 165), c.optBoolean("marcha"))
+            c.optInt("lo", 120), c.optInt("hi", 165), c.optBoolean("marcha"), c.optLong("forzar"))
     }
+
+    /** Botón manual de los cambios de ritmo: termina la subida (→ descanso) o el descanso (→ siguiente subida). */
+    fun forzarCambio() { val a = ajustes(); guardar(a.copy(forzar = System.currentTimeMillis())) }
 
     fun guardar(a: Ajustes) {
         Docs.put(CFG, JSONObject().apply {
             put("gps", a.gps)
-            put("cambios", JSONObject().apply { put("on", a.on); put("n", a.n); put("lo", a.lo); put("hi", a.hi); put("marcha", a.marcha) })
+            put("cambios", JSONObject().apply { put("on", a.on); put("n", a.n); put("lo", a.lo); put("hi", a.hi); put("marcha", a.marcha); put("forzar", a.forzar) })
         })
     }
 
@@ -55,8 +58,33 @@ object Bici {
         /** Devuelve "start", "break", "finish" o null. */
         private var pausaIni = 0L
 
-        /** Activo = encendido y en marcha. Al pausar en plena subida el cronómetro se congela y luego sigue. */
-        fun ajustar(a: Ajustes) {
+        private var ultForzar = -1L
+
+        /**
+         * Activo = encendido y en marcha. Al pausar en plena subida el cronómetro se congela y luego sigue.
+         * Devuelve "start"/"break"/"finish" si se pulsó el botón manual (terminar subida o descanso).
+         */
+        fun ajustar(a: Ajustes): String? {
+            val ev = if (ultForzar < 0) { ultForzar = a.forzar; null }
+                else if (a.forzar > ultForzar) { ultForzar = a.forzar; forzar(System.currentTimeMillis()) } else null
+            ajustarSolo(a)
+            return ev
+        }
+
+        /** Pasar de fase a mano: subiendo → descanso (o fin si era el último); descanso/esperando → nueva subida. */
+        fun forzar(now: Long): String? = when (estado) {
+            "subiendo" -> {
+                hechos.add(Cambio(now - desde, 0)); finRec = now
+                if (num >= n) { estado = "fin"; "finish" } else { estado = "recuperando"; "break" }
+            }
+            "esperando", "recuperando" -> {
+                if (estado == "recuperando" && hechos.isNotEmpty()) { val l = hechos.removeAt(hechos.size - 1); hechos.add(l.copy(recMs = now - finRec)) }
+                num += 1; estado = "subiendo"; desde = now; "start"
+            }
+            else -> null
+        }
+
+        private fun ajustarSolo(a: Ajustes) {
             val nuevo = a.on && a.marcha
             val now = System.currentTimeMillis()
             if (activo && !nuevo) pausaIni = now
