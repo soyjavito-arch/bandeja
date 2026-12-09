@@ -598,6 +598,6 @@ object Gym {
         }
         // Mismo día: cuenta como más reciente la de la sesión de hoy.
         return ultimo.sortedWith(compareByDescending<Pair<String, String>> { it.second }.thenByDescending { it.first == s.dia })
-            .take(Rutina.dias.size - 1).map { it.first }.toSet()
+            .take(1).map { it.first }.toSet() // solo la última hecha queda marcada
     }
 }
