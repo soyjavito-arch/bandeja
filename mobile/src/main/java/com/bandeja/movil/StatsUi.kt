@@ -154,13 +154,21 @@ private fun Calendario(sel: String, onSel: (String) -> Unit) {
                     val f = "%04d-%02d-%02d".format(anio, mes + 1, d)
                     val m = marcas[f]
                     m?.forEach { cuenta[it] = (cuenta[it] ?: 0) + 1 }
-                    val fondo = m?.firstOrNull()?.let { color(it) }
+                    // Un color por actividad distinta del día: si hay dos, medio y medio.
+                    val tonos = m?.map { color(it) }?.distinct().orEmpty()
+                    val fondo: androidx.compose.ui.graphics.Brush? = when (tonos.size) {
+                        0 -> null
+                        1 -> androidx.compose.ui.graphics.SolidColor(tonos[0])
+                        else -> androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            *tonos.flatMapIndexed { i, t -> listOf(i.toFloat() / tonos.size to t, (i + 1f) / tonos.size to t) }.toTypedArray()
+                        )
+                    }
                     val elegido = f == sel
                     Box(
                         Modifier.weight(1f).height(40.dp)
                             .border(if (elegido) 3.dp else 0.dp, if (elegido) Naranja else Color.Transparent, RoundedCornerShape(8.dp))
                             .padding(if (elegido) 4.dp else 0.dp)
-                            .clip(RoundedCornerShape(6.dp)).background(fondo ?: Fondo)
+                            .clip(RoundedCornerShape(6.dp)).let { if (fondo != null) it.background(fondo) else it.background(Fondo) }
                             .border(if (f == hoyIso) 2.dp else 0.dp, if (f == hoyIso) Tinta else Color.Transparent, RoundedCornerShape(6.dp))
                             .pointerInput(f, m?.joinToString()) {
                                 detectTapGestures(
