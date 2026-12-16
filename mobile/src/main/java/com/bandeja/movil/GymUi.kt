@@ -411,7 +411,8 @@ private fun Tabla(dia: Dia, ej: Ejercicio, ses: Gym.Sesion, now: Long) {
                     val de = t?.takeIf { it.tipo == "descanso" && it.key == key && it.serie == i }
                     Celda(if (de != null) Fechas.mmss((de.restanteMs(now) + 999) / 1000) else Fechas.mmss(ej.descansoSeg.toLong()),
                         Modifier.width(54.dp), c, lleno = de != null) {
-                        if (de != null) Gym.pausar() else Gym.empezarDescanso(dia, ej, i)
+                        // Dar a descanso en una serie pendiente la marca como terminada (y arranca su descanso), en móvil y reloj.
+                        if (de != null) Gym.pausar() else if (i !in hechas) Gym.marcar(dia, ej, i) else Gym.empezarDescanso(dia, ej, i)
                     }
                 }
                 val hecha = i in hechas
