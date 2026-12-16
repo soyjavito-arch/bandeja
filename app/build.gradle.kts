@@ -12,8 +12,9 @@ android {
         applicationId = "com.bandeja.padel"
         minSdk = 30
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        // Número de la compilación de GitHub: el móvil lo compara con la última versión publicada para actualizarse solo.
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionName = "1.0.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
     }
 
     // Clave de firma fija guardada como secreto en GitHub: así cada versión nueva

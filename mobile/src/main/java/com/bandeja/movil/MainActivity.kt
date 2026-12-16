@@ -47,6 +47,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.runtime.remember
 import com.bandeja.shared.Gym
 import com.bandeja.shared.Sync
+import androidx.compose.foundation.border
+import androidx.compose.ui.Alignment
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val pedirAvisos = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -122,6 +125,7 @@ private fun Inicio(onElegir: (String) -> Unit) {
         androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             BotonRedondo("📈", 52.dp) { onElegir("stats") }
         }
+        AvisoVersion()
         Text("¿QUÉ TOCA HOY?", color = Tinta, fontSize = 36.sp, fontFamily = Barlow, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
         listOf(
@@ -153,5 +157,39 @@ private fun Inicio(onElegir: (String) -> Unit) {
             text = { Text(it) },
             confirmButton = { androidx.compose.material3.TextButton({ aviso = null }) { Text("Vale") } },
         )
+    }
+}
+
+/** Recuadro de versión nueva: «Instalar» la descarga de GitHub y abre el instalador; mientras, se ve el porcentaje. */
+@Composable
+private fun AvisoVersion() {
+    val ctx = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val nueva by Actualizar.nueva.collectAsState()
+    val pct by Actualizar.progreso.collectAsState()
+    LaunchedEffect(Unit) { Actualizar.comprobar(ctx) }
+    val n = nueva ?: return
+    Column(
+        Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(20.dp)).background(Tarjeta)
+            .border(3.dp, Verde, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        if (pct != null) {
+            Text("DESCARGANDO ${pct}%", color = Tinta, fontSize = 26.sp, fontFamily = Barlow, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(7.dp)).background(Linea)) {
+                Box(Modifier.fillMaxWidth((pct ?: 0) / 100f).height(14.dp).background(Verde))
+            }
+        } else {
+            androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("VERSIÓN ${n.numero}", color = Tinta, fontSize = 26.sp, fontFamily = Barlow, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f))
+                Box(
+                    Modifier.clip(RoundedCornerShape(14.dp)).background(Verde)
+                        .clickable { scope.launch { Actualizar.instalar(ctx) } }.padding(horizontal = 16.dp, vertical = 10.dp),
+                ) {
+                    Text("⬇ Instalar", color = Color.White, fontSize = 24.sp, fontFamily = Barlow, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
     }
 }
