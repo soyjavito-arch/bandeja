@@ -515,6 +515,29 @@ object Gym {
         return (0 until ej.numSeries).firstOrNull { it !in h } ?: (ej.numSeries - 1).coerceAtLeast(0)
     }
 
+    /**
+     * Último descanso de un ejercicio (todas sus series hechas): el ejercicio que viene y con qué va
+     * (reps × kg de su primera serie pendiente, o su tiempo), para ir preparando las pesas o la máquina.
+     */
+    fun proximo(t: Temporizador, s: Sesion = sesion()): Pair<Ejercicio, String>? {
+        if (t.tipo != "descanso") return null
+        val dia = Rutina.dia(t.key.substringBefore('-')) ?: return null
+        val idx = dia.ejercicios.indexOfFirst { clave(dia.id, it) == t.key }
+        if (idx < 0 || s.hechas(t.key).size < dia.ejercicios[idx].numSeries) return null
+        val sig = siguiente(dia, idx)?.let { dia.ejercicios[it] } ?: return null
+        val datos = when {
+            sig.conPeso -> {
+                val h = s.hechas(clave(dia.id, sig))
+                val i = (0 until sig.numSeries).firstOrNull { it !in h } ?: 0
+                val (r, kg) = valores(dia.id, sig).getOrElse(i) { null to null }
+                "${r ?: "—"} × ${Kilos.texto(kg)} kg"
+            }
+            sig.porTiempo -> Fechas.mmss(sig.trabajoSeg.toLong())
+            else -> ""
+        }
+        return sig to datos
+    }
+
     /** Botón «Descanso» de la tabla: arranca (o reinicia) el descanso de esa serie a mano. */
     fun empezarDescanso(dia: Dia, ej: Ejercicio, serie: Int) {
         if (ej.descansoSeg <= 0) return

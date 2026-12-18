@@ -264,10 +264,12 @@ fun GymReloj(onSalir: () -> Unit) {
                 val tej = tdia.ejercicios.firstOrNull { Gym.clave(tdia.id, it) == t.key } ?: ej
                 val tIdx = tdia.ejercicios.indexOf(tej)
                 val vals = Gym.valores(tdia.id, tej)
-                val luego = if (t.serie in vals.indices) "Serie ${t.serie + 1}/${tej.numSeries}" +
+                val prox = Gym.proximo(t, ses)
+                val luego = if (prox != null) null else if (t.serie in vals.indices) "Serie ${t.serie + 1}/${tej.numSeries}" +
                     (vals[t.serie].let { (r, w) -> if (r == null && w == null) "" else " · ${r ?: "—"} × ${Kilos.texto(w)}" }) else null
                 val siguiente = Gym.siguiente(tdia, tIdx)?.let { corto(tdia.ejercicios[it].nombre) }
-                Descanso(corto(tej.nombre), t.restanteMs(now), t.total, t.pausa, luego, siguiente, now, tiempo, hr, kcal,
+                // Último descanso del ejercicio: debajo, el siguiente y con qué reps y kilos (para ir preparándolo).
+                Descanso(corto(tej.nombre), t.restanteMs(now), t.total, t.pausa, luego, siguiente, prox?.second?.ifEmpty { null }, now, tiempo, hr, kcal,
                     verControles, onTap = { verControles = !verControles }, onPausa = { Gym.pausar() }, onSaltar = { Gym.saltar(); verControles = false })
             }
             ej.numSeries > 0 && hechas.size >= ej.numSeries -> {
@@ -505,7 +507,7 @@ private fun Fila(valor: String, unidad: String, color: Color, onMenos: () -> Uni
 
 @Composable
 private fun Descanso(
-    nombre: String, restanteMs: Long, total: Int, pausa: Boolean, luego: String?, siguiente: String?,
+    nombre: String, restanteMs: Long, total: Int, pausa: Boolean, luego: String?, siguiente: String?, datosSig: String?,
     now: Long, tiempo: String, hr: Int, kcal: Int?, controles: Boolean,
     onTap: () -> Unit, onPausa: () -> Unit, onSaltar: () -> Unit,
 ) {
@@ -541,7 +543,8 @@ private fun Descanso(
             } else {
                 luego?.let { Linea(it, 21f, 17f, Color.White, FontWeight.SemiBold, 26f) }
                 Spacer(Modifier.height(d(3f)))
-                siguiente?.let { Linea("➜ $it", 21f, 17f, VerdeTxt, FontWeight.Bold, 34f) }
+                siguiente?.let { Linea("➜ ${if (datosSig != null) it.uppercase() else it}", 21f, 17f, VerdeTxt, FontWeight.Bold, 34f) }
+                datosSig?.let { Linea(it, 24f, 21f, Color.White, FontWeight.Bold, 40f) }
             }
         }
         // Abajo, separado: tiempo de la sesión (tocar = pausa), pulso y calorías.

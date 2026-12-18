@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -308,6 +309,14 @@ private fun Tablero(t: Gym.Temporizador, now: Long, modifier: Modifier = Modifie
             Text(Fechas.mmss((t.restanteMs(now) + 999) / 1000), color = Color.White.copy(alpha = if (t.pausa) 0.55f else 1f),
                 fontSize = if (grande) 120.sp else 96.sp, lineHeight = if (grande) 120.sp else 96.sp,
                 fontFamily = Barlow, fontWeight = FontWeight.Bold)
+            // Último descanso del ejercicio: el siguiente y con qué reps y kilos, para ir preparando las pesas o la máquina.
+            Gym.proximo(t)?.let { (sig, datos) ->
+                HorizontalDivider(color = Color.White.copy(alpha = 0.25f), modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+                Text("➜ ${sig.nombre.uppercase()}", color = Color(0xFF7BE0A4), fontSize = 24.sp, lineHeight = 26.sp,
+                    fontFamily = Barlow, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                if (datos.isNotEmpty()) Text(if (sig.conPeso) datos.replaceFirst(" × ", " reps × ") else datos, color = Color.White,
+                    fontSize = 40.sp, lineHeight = 44.sp, fontFamily = Barlow, fontWeight = FontWeight.Bold)
+            }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (t.pausa) "En pausa" else "", color = Color.White.copy(alpha = 0.7f),
                     fontSize = 13.sp, modifier = Modifier.weight(1f), textAlign = if (onIr == null) TextAlign.Center else TextAlign.Start)
