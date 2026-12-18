@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -123,6 +124,14 @@ private fun Inicio(onElegir: (String) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         // Arriba a la derecha: estadísticas (calendario con gym, pádel y bici).
         androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            // Gente en el gym de Tres Cantos: abre Google Maps en el gimnasio («Horas punta» en tiempo real).
+            BotonRedondo("👥", 52.dp) {
+                runCatching {
+                    ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://maps.app.goo.gl/EZoK9FJywDfnkJx5A")))
+                }
+            }
+            Spacer(Modifier.width(10.dp))
             BotonRedondo("📈", 52.dp) { onElegir("stats") }
         }
         AvisoVersion()
@@ -142,7 +151,6 @@ private fun Inicio(onElegir: (String) -> Unit) {
                 Text(t.third, color = Color.White.copy(alpha = 0.9f), fontSize = 15.sp)
             }
         }
-        GenteGym()
         Spacer(Modifier.height(18.dp))
         Text("COPIA DE SEGURIDAD", color = Gris, fontSize = 16.sp, fontFamily = Barlow, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(6.dp))
@@ -195,28 +203,3 @@ private fun AvisoVersion() {
     }
 }
 
-/** Gente en el gym de Tres Cantos: abre Google Maps en el gimnasio, donde sale «Horas punta» en tiempo real. */
-@Composable
-private fun GenteGym() {
-    val ctx = LocalContext.current
-    androidx.compose.foundation.layout.Row(
-        Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(20.dp)).background(Tarjeta)
-            .border(3.dp, Azul, RoundedCornerShape(20.dp))
-            .clickable {
-                runCatching {
-                    ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse("https://maps.app.goo.gl/EZoK9FJywDfnkJx5A")))
-                }
-            }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text("👥 GENTE GYM", color = Tinta, fontSize = 26.sp, fontFamily = Barlow, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text("Tres Cantos", color = Gris, fontSize = 18.sp, fontFamily = Barlow, fontWeight = FontWeight.SemiBold)
-        }
-        Box(Modifier.clip(RoundedCornerShape(14.dp)).background(Azul).padding(horizontal = 16.dp, vertical = 10.dp)) {
-            Text("Ver ›", color = Color.White, fontSize = 24.sp, fontFamily = Barlow, fontWeight = FontWeight.Bold)
-        }
-    }
-}
